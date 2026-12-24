@@ -57,7 +57,7 @@ jobs:
           grep -q '"version": "${{ matrix.series }}\.' addons/scidecs_backup_check/__manifest__.py
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.series == '17.0' && '3.10' || '3.12' }}
+          python-version: "3.12"
       - name: Fetch Odoo ${{ matrix.series }}
         run: git clone -q --depth 1 --branch "${{ matrix.series }}" https://github.com/odoo/odoo.git odoo
       - name: Install Odoo dependencies
