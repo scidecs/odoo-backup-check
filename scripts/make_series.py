@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Copy the module into <dest> in the form one Odoo series needs: make_series.py <18|19|20> <dest>"""
+"""Copy the module into <dest> in the form one Odoo series needs: make_series.py <17|18|19|20> <dest>
+
+Files under overlays/<series>/ replace the converted ones, for the few places where a rule is not enough.
+"""
 import pathlib, re, shutil, sys
-series, dest = sys.argv[1], pathlib.Path(sys.argv[2])
-assert series in ("18", "19", "20")
+series, dest = sys.argv[1].split(".")[0], pathlib.Path(sys.argv[2])
+assert series in ("17", "18", "19", "20")
 root = pathlib.Path(__file__).resolve().parent.parent
 src = next(p.parent for p in root.glob("*/__manifest__.py"))
 mod = dest / src.name
@@ -18,4 +21,31 @@ if series == "20":  # Odoo 20 replaced ir.model.access and ir.rule with ir.acces
 else:
     (mod / "security/ir.access.csv").unlink()
 man.write_text(text)
+if series == "17":  # list views were called tree, and env._ and <chatter/> did not exist
+    def modes(m):
+        return m.group(1) + re.sub(r"\blist\b", "tree", m.group(2)) + m.group(3)
+    for f in mod.rglob("*.xml"):
+        if "static" in f.parts:
+            continue
+        t = o = f.read_text()
+        t = re.sub(r"<(/?)list\b", r"<\1tree", t)
+        t = re.sub(r'(<field name="view_mode">)([^<]*)(</field>)', modes, t)
+        t = re.sub(r'(\b(?:mode|view_mode)=")([^"]*)(")', modes, t)
+        t = re.sub(r'(\bexpr=")([^"]*)(")', lambda m: m.group(1) + re.sub(r"(/)list\b", r"\1tree", m.group(2)) + m.group(3), t)
+        t = re.sub(r"<chatter\b[^>]*/>", '<div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>', t)
+        t = t.replace('t-name="card"', 't-name="kanban-box"')
+        if t != o:
+            f.write_text(t)
+    for f in mod.rglob("*.py"):
+        t = o = f.read_text()
+        t = re.sub(r"""(["']view_mode["']\s*[:=]\s*["'])([^"']*)(["'])""", modes, t)
+        t = re.sub(r"""((?:False|None|\.id|\bid|\))\s*,\s*["'])(list)(["']\s*[)\]])""", modes, t)
+        t, n = re.subn(r"\b(?:\w+\.)*env\._\(", "_(", t)
+        if n and not re.search(r"^from odoo import [^\n]*(?<!\w)_(?!\w)", t, re.M):
+            t = re.sub(r"^(from odoo|import )", r"from odoo import _\n\1", t, count=1, flags=re.M)
+        if t != o:
+            f.write_text(t)
+over = root / "overlays" / series
+if over.is_dir():
+    shutil.copytree(over, dest, dirs_exist_ok=True)
 print("%s for Odoo %s in %s" % (src.name, series, dest))

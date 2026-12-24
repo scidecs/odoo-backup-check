@@ -26,10 +26,10 @@ if not name or len(name) > 25:
     fail(f"manifest name must be 1-25 characters for the store, got {len(name)}: {name!r}")
 version = manifest.get("version", "")
 series = version[:4]
-if series not in ("18.0", "19.0", "20.0") or not re.fullmatch(r"\d+\.0\.\d+\.\d+\.\d+", version):
+if series not in ("17.0", "18.0", "19.0", "20.0") or not re.fullmatch(r"\d+\.0\.\d+\.\d+\.\d+", version):
     fail(f"version must look like <series>.x.y.z, got {version!r}")
 branch = os.environ.get("GITHUB_BASE_REF") or os.environ.get("GITHUB_REF_NAME", "")
-expected = {"18.0": "18.0", "19.0": "19.0", "20.0": "20.0", "main": "19.0"}.get(branch)
+expected = {"17.0": "17.0", "18.0": "18.0", "19.0": "19.0", "20.0": "20.0", "main": "19.0"}.get(branch)
 if expected and series != expected:
     fail(f"branch {branch} must carry Odoo {expected}, manifest says {version}")
 if manifest.get("license") != "LGPL-3":
