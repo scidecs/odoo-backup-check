@@ -83,7 +83,7 @@ class TestStorage(TransactionCase):
         self.addCleanup(server.stop)
         return server, S3Storage(dict({
             "endpoint": server.url, "bucket": "bucket", "path_style": True, "folder": "odoo/daily backups",
-            "user": ACCESS, "secret": SECRET, "region": "us-east-1"}, **conf))
+            "user": ACCESS, "secret": SECRET, "region": "us-east-1", "timeout": 20}, **conf))
 
     def test_s3(self):
         server, s3 = self._s3()

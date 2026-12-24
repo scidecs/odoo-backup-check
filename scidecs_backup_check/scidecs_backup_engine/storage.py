@@ -44,6 +44,7 @@ class Storage:
 
     def __init__(self, conf):
         self.conf = conf
+        self.timeout = conf.get("timeout") or TIMEOUT[1]
 
     def close(self):
         pass
@@ -175,7 +176,7 @@ class SftpStorage(Storage):
                            look_for_keys=False, allow_agent=False, timeout=30, banner_timeout=30, auth_timeout=30,
                            **auth)
             sftp = client.open_sftp()
-            sftp.get_channel().settimeout(TIMEOUT[1])
+            sftp.get_channel().settimeout(self.timeout)
         except StorageError:
             client.close()
             raise
@@ -294,7 +295,7 @@ class S3Storage(Storage):
             url += "?" + canonical_query(query)
         try:
             answer = self._session.request(method, url, data=body or None, headers=headers, stream=stream,
-                                           timeout=TIMEOUT, allow_redirects=False)
+                                           timeout=self.conf.get("timeout") or TIMEOUT, allow_redirects=False)
         except requests.RequestException as err:
             raise StorageError("The S3 storage could not be reached (%s)." % type(err).__name__) from err
         if answer.status_code not in ok:

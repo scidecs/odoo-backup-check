@@ -177,12 +177,12 @@ class BackupStorage(models.Model):
         """Write, read back and delete a small file."""
         self.ensure_one()
         check_write(self)
-        engine = make_storage(self._engine_conf())
+        engine = make_storage(dict(self._engine_conf(), timeout=20))  # somebody is waiting for the answer
         saved_now = False
         try:
             if self.type == "sftp" and not self.fingerprint:
                 saved_now = self._learn_fingerprint()
-                engine = make_storage(self._engine_conf())
+                engine = make_storage(dict(self._engine_conf(), timeout=20))
             engine.test()
             ok, message = True, self.env._("A test file was written, read back and deleted.")
             if saved_now:

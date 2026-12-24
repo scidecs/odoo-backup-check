@@ -5,7 +5,7 @@
     "description": """
 Backup with Restore Check
 =========================
-Automatic backups that are checked, not just saved. Free, for Odoo 18, 19 and 20, Community and Enterprise.
+Automatic backups that are checked, not just saved. Free, for Odoo 17, 18, 19 and 20, Community and Enterprise.
 
 * Scheduled backups of the database, with or without attachments
 * Stored in a folder, on an SFTP server or on S3-compatible storage

@@ -26,17 +26,16 @@ RUN_LOG = "odoo.addons.scidecs_backup_check.models.backup_run"
 
 class BackupCase(TransactionCase):
 
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
+    def setUp(self):
+        super().setUp()
         folder = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(folder.cleanup)
-        cls.folder = folder.name
-        cls.Run, cls.Plan = cls.env["backup.check.run"], cls.env["backup.check.plan"]
-        cls.Storage = cls.env["backup.check.storage"]
-        cls.storage = cls.Storage.create({"name": "Test folder", "folder": os.path.join(cls.folder, "local")})
-        cls.plan = cls.Plan.create({
-            "name": "Test plan", "storage_id": cls.storage.id, "tz": "Asia/Kolkata", "allow_unknown_space": True,
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+        self.Run, self.Plan = self.env["backup.check.run"], self.env["backup.check.plan"]
+        self.Storage = self.env["backup.check.storage"]
+        self.storage = self.Storage.create({"name": "Test folder", "folder": os.path.join(self.folder, "local")})
+        self.plan = self.Plan.create({
+            "name": "Test plan", "storage_id": self.storage.id, "tz": "Asia/Kolkata", "allow_unknown_space": True,
             "restore_check": "never", "alert_email": False})
 
     def _backup(self, plan=None):
@@ -165,6 +164,7 @@ class TestBackup(BackupCase):
         with open(blocker, "w"):
             pass
         self.plan.alert_email = True
+        admin.email = "admin@example.com"
         self.storage.folder = os.path.join(blocker, "sub")
         with mute_logger(RUN_LOG):
             run = self._backup()
