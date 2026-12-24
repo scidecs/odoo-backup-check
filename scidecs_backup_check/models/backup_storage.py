@@ -54,7 +54,7 @@ class BackupStorage(models.Model):
     warning = fields.Char(compute="_compute_warning")
     last_test = fields.Datetime(readonly=True, copy=False)
     last_test_result = fields.Char(readonly=True, copy=False)
-    last_test_ok = fields.Boolean(readonly=True, copy=False)
+    last_test_ok = fields.Boolean(string="Test Passed", readonly=True, copy=False)
 
     sql_constraints(
         locals(), ("port_range", "CHECK(port BETWEEN 1 AND 65535)", "The port must be between 1 and 65535."))
@@ -107,7 +107,8 @@ class BackupStorage(models.Model):
         for s in self:
             folder = (s.folder or "").rstrip("/")
             if s.type == "sftp":
-                s.location = "sftp://%s@%s:%s/%s" % (s.username or "", s.host or "", s.port, folder)
+                path = folder if folder.startswith("/") else "/./" + folder  # relative to the login folder
+                s.location = "sftp://%s@%s:%s%s" % (s.username or "", s.host or "", s.port, path)
             elif s.type == "s3":
                 s.location = "%s/%s/%s" % ((s.endpoint or "s3:%s" % (s.region or "")).rstrip("/"), s.bucket or "",
                                            folder.strip("/"))

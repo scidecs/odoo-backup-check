@@ -111,13 +111,15 @@ class BackupPlan(models.Model):
         for plan in self:
             plan.next_run = plan._next_after(fields.Datetime.now()) if plan.enabled and plan.active else False
 
+    def _local_time(self, moment):
+        return moment.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(self.tz or "UTC"))
+
     def _next_after(self, moment):
         """First scheduled time after ``moment`` (naive UTC)."""
         self.ensure_one()
         if self.frequency == "hours":
             return moment + timedelta(hours=self.every_hours or 1)
-        zone = ZoneInfo(self.tz or "UTC")
-        local = moment.replace(tzinfo=timezone.utc).astimezone(zone)
+        zone, local = ZoneInfo(self.tz or "UTC"), self._local_time(moment)
         minutes = min(round((self.hour or 0) * 60), 1439)
         for days in range(9):
             day = local.date() + timedelta(days=days)
@@ -223,7 +225,7 @@ class BackupPlan(models.Model):
             # A few hours of slack, so a weekly check does not slip by one backup each time.
             if last.check_restore == "passed" and last.started > fields.Datetime.now() - timedelta(days=6, hours=18):
                 return False, "not_due", self.env._(
-                    "Restored on trial once a week. Last passed on %s.", fields.Date.to_string(last.started))
+                    "Restored on trial once a week. Last passed on %s.", self._local_time(last.started).strftime("%Y-%m-%d"))
         return True, "", ""
 
     # ------------------------------------------------------------------ retention
@@ -241,15 +243,11 @@ class BackupPlan(models.Model):
         keep = files.filtered("keep") | good[:self.keep_last - 1]
         # The newest backup that was really restored stays until a newer one passes the same test.
         keep |= good.filtered(lambda run: run.check_restore == "passed")[:1]
-        zone = ZoneInfo(self.tz or "UTC")
-
-        def local(moment):
-            return moment.replace(tzinfo=timezone.utc).astimezone(zone)
         for count, period in ((self.keep_weekly, lambda d: d.isocalendar()[:2]),
                               (self.keep_monthly, lambda d: (d.year, d.month))):
             newest = {}
             for run in new_run | good:  # newest first
-                newest.setdefault(period(local(run.started)), run)
+                newest.setdefault(period(self._local_time(run.started)), run)
             for key in sorted(newest, reverse=True)[:count]:
                 keep |= newest[key]
         return files - keep

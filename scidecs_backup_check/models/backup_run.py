@@ -169,12 +169,12 @@ class BackupRun(models.Model):
             raise UserError(self.env._("A backup is already running since %s. Please wait until it is finished.",
                                        fields.Datetime.to_string(busy.started)))
         now = fields.Datetime.now()
-        stamp = now.strftime("%Y-%m-%d_%H-%M-%S")
+        local = plan._local_time(now)  # the clock of the plan, in the title and the file name
         safe_db = re.sub(r"[^A-Za-z0-9_-]", "-", cr.dbname).strip("-_")[:80] or "odoo"
         return self.create({
-            "name": "%s %s" % (cr.dbname, now.strftime("%Y-%m-%d %H:%M")), "plan_id": plan.id,
+            "name": "%s, %s" % (plan.name, local.strftime("%Y-%m-%d %H:%M")), "plan_id": plan.id,
             "storage_id": plan.storage_id.id, "trigger": trigger, "format": plan.format, "started": now,
-            "file_name": "%s_%s_%s.%s" % (safe_db, stamp, secrets.token_hex(3), plan.format),
+            "file_name": "%s_%s_%s.%s" % (safe_db, local.strftime("%Y-%m-%d_%H-%M-%S"), secrets.token_hex(3), plan.format),
             "location": plan.storage_id.location, "db_uuid": config_param(self.env, "database.uuid") or "",
             "db_name": cr.dbname, "server": self._server_id(), "job_key": secrets.token_hex(16)})
 

@@ -32,7 +32,7 @@
                         <footer class="pt-3">
                             <button name="action_backup_now" type="object" class="btn btn-primary btn-sm">Back Up Now</button>
                             <button name="action_view_runs" type="object" class="btn btn-secondary btn-sm ms-2">
-                                <field name="run_count"/> Backups
+                                History (<field name="run_count"/>)
                             </button>
                         </footer>
                     </t>
