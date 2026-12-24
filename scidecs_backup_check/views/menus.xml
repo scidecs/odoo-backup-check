@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_scidecs_backup_check_root" name="Backups" sequence="90"
+              web_icon="scidecs_backup_check,static/description/icon.png"/>
+</odoo>
