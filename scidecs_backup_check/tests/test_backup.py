@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import zipfile
 from contextlib import closing
 from datetime import datetime, timedelta
@@ -16,6 +17,7 @@ from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools import config, mute_logger
 from odoo.tools.misc import exec_pg_environ
 
+from ..models import backup_run
 from ..models.scidecs_usage import set_config_param
 from ..scidecs_backup_engine import pgtools
 from .fake_s3 import ACCESS, SECRET, FakeS3
@@ -198,6 +200,25 @@ class TestBackup(BackupCase):
         self.assertIn("Saving the database", run.error)
         self.assertEqual(run.leftover_db, pgtools.PREFIX + "0" * 20)
         self.assertIn("never deletes a database", run.warnings)
+
+    def test_server_stops_during_the_restore(self):
+        """A normal shutdown asks the process to end: it still removes its temporary database."""
+        self.plan.restore_check = "always"
+        run = self.Run._start(self.plan)
+        run._launch()
+        child, name, until = backup_run._children[-1], "", time.monotonic() + 120
+        while not name and child.poll() is None and time.monotonic() < until:
+            name = (run._read_job("status.json") or {}).get("temp_db")
+            time.sleep(0.02)
+        self.assertTrue(name, "The restore started")
+        child.terminate()
+        child.wait(60)
+        with mute_logger(RUN_LOG):
+            run._collect()
+        self.assertEqual(run.state, "failed")
+        self.assertIn("stopped the backup", run.error)
+        self.assertNotIn(name, self._temp_databases())
+        self.assertFalse(run.leftover_db)
 
     def test_one_at_a_time(self):
         run = self.Run._start(self.plan)
