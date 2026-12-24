@@ -23,3 +23,18 @@ def sql_constraints(namespace, *specs):
 
 def has_field(env, model, field):
     return field in env[model]._fields
+
+
+def in_test():
+    """True inside a unit test, where a transaction must not be committed."""
+    from odoo.modules import module  # noqa: PLC0415
+    return bool(module.current_test)
+
+
+def check_write(records):
+    """Raise unless the user may change these records (one call since Odoo 18, two before)."""
+    if hasattr(records, "check_access"):
+        records.check_access("write")
+    else:
+        records.check_access_rights("write")
+        records.check_access_rule("write")

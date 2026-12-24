@@ -60,4 +60,6 @@
 
     <menuitem id="menu_scidecs_usage_settings" name="Updates &amp; Alerts" parent="menu_scidecs_backup_check_root"
               action="action_scidecs_usage_settings" sequence="99" groups="base.group_system"/>
+
+    <function model="backup.check.plan" name="_crons_without_end"/>
 </odoo>

@@ -156,7 +156,13 @@ class ScidecsUsage(models.AbstractModel):
     @api.model
     def _stats(self):
         """Record counts for this app. Never names, amounts or other business data."""
-        return {}
+        return {
+            "plans": self._count("backup.check.plan"),
+            "plans_enabled": self._count("backup.check.plan", [("enabled", "=", True)]),
+            "storages": self._count_by("backup.check.storage", "type"),
+            "runs": self._count_by("backup.check.run", "state"),
+            "restore_checks": self._count_by("backup.check.run", "check_restore"),
+        }
 
     # ------------------------------------------------------------------ payload
     @api.model
