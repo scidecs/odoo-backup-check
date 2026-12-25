@@ -55,8 +55,12 @@
                             <field name="folder" nolabel="1" required="type != 's3'"/>
                         </group>
                         <group invisible="type == 'local'">
-                            <field name="username" required="type != 'local'"/>
-                            <field name="secret_input" password="True" autocomplete="new-password"
+                            <label for="username" string="User" invisible="type != 'sftp'"/>
+                            <label for="username" string="Access Key ID" invisible="type != 's3'"/>
+                            <field name="username" nolabel="1" required="type != 'local'"/>
+                            <label for="secret_input" string="Password" invisible="type != 'sftp'"/>
+                            <label for="secret_input" string="Secret Key" invisible="type != 's3'"/>
+                            <field name="secret_input" nolabel="1" password="True" autocomplete="new-password"
                                    placeholder="Saved values are never shown"/>
                             <field name="private_key_input" invisible="type != 'sftp'"
                                    placeholder="Optional, instead of a password. Paste the whole key."/>
