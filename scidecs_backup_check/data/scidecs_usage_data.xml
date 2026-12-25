@@ -58,6 +58,64 @@
         <field name="target">new</field>
     </record>
 
+    <!-- Asked once after an install or upgrade from Apps; Skip closes it for good. -->
+    <record id="view_scidecs_welcome_form" model="ir.ui.view">
+        <field name="name">backup.check.usage.settings.welcome</field>
+        <field name="model">backup.check.usage.settings</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Backup with Restore Check is ready">
+                <sheet>
+                    <h2>Backup with Restore Check is ready</h2>
+                    <p>
+                        Want to hear about important fixes, and get free help with your first set-up?
+                        Leave an email or a phone number, or skip this.
+                    </p>
+                    <group>
+                        <group>
+                            <field name="contact_name" placeholder="Your name"/>
+                            <field name="contact_email" placeholder="name@company.com"/>
+                            <field name="contact_phone" placeholder="+91 98765 43210"/>
+                        </group>
+                    </group>
+                    <div class="d-flex gap-2 mb-3">
+                        <button name="action_welcome_save" string="Send me alerts" type="object" class="btn-primary"/>
+                        <button name="action_welcome_skip" string="Skip" type="object" class="btn-secondary"/>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Your details go to Scidecs, who make this app, and are used only for update alerts and set-up help.
+                        Change or remove them at any time in Backups &gt; Updates &amp; Alerts, where you can also see
+                        what the app reports and turn it off.
+                    </p>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_scidecs_welcome" model="ir.actions.act_window">
+        <field name="name">Backup with Restore Check is ready</field>
+        <field name="res_model">backup.check.usage.settings</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_scidecs_welcome_form"/>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_scidecs_welcome_open" model="ir.actions.server">
+        <field name="name">Backup with Restore Check: ask for an alert contact</field>
+        <field name="model_id" ref="model_backup_check_usage_settings"/>
+        <field name="state">code</field>
+        <field name="code">action = env["backup.check.usage"]._welcome_action()</field>
+    </record>
+
+    <data noupdate="1">
+        <!-- A high sequence: another app's own set-up screen always goes first. -->
+        <record id="todo_scidecs_welcome" model="ir.actions.todo">
+            <field name="name">Backup with Restore Check: alert contact</field>
+            <field name="action_id" ref="action_scidecs_welcome_open"/>
+            <field name="sequence">100</field>
+        </record>
+    </data>
+
     <menuitem id="menu_scidecs_usage_settings" name="Updates &amp; Alerts" parent="menu_scidecs_backup_check_root"
               action="action_scidecs_usage_settings" sequence="99" groups="base.group_system"/>
 

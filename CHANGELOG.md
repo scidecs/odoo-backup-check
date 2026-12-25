@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 (December 2026)
+
+Clearer screens. No change to your backups, plans or settings.
+
+- After an install or upgrade from Apps, an administrator can leave an email or phone number for update alerts and set-up help. It is asked once and can be skipped
+- *State* is now called *Status*, and the backup duration is shown in minutes and seconds
+- Shorter labels on the plan: *Weekly* and *Monthly* under Backups to Keep, *Alert After (Days)* and *Last Good Restore*, each with an explanation
+- Storage says *User* and *Password* for SFTP, and *Access Key ID* and *Secret Key* for S3
+- New store page and banner with a picture of every area
+
 ## 1.0.0 (December 2026)
 
 First release for Odoo 17, 18, 19 and 20.

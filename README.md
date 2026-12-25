@@ -16,7 +16,8 @@ Published by [Scidecs](https://www.scidecs.com).
 | Restore check | The backup is restored into a temporary database. The number of records in **every** table is compared with the moment of the backup. Then the temporary database is removed. If it cannot be done, the result says "Not done" and why. |
 
 - **Keeps** the most recent backups, one per week and one per month, and deletes older ones.
-- **Alerts** administrators with a to-do and an email when a backup fails, or when there has been no good one for a number of days.
+- **Alerts** administrators with a to-do and an email when a backup fails, or when there has been no good one for a number of days
+  (2 unless you change it; enter 8 for a weekly plan).
 
 ## Requirements
 
@@ -81,3 +82,6 @@ The app checks once a day for updates and critical fixes and shows them in *Back
 contains an install ID, the Odoo address, company names and country, Odoo and app versions, user counts,
 record counts for this app and an alert contact if you entered one. Never backups, storage addresses, keys, passwords or any business data.
 Turn it off on the same screen. Each administrator gets one to-do per new version, removed after the upgrade.
+
+After an install or upgrade from Apps, an administrator is asked once for an email or phone number for update alerts and set-up help.
+*Skip* sends no contact details and you are not asked again. The daily usage report is separate: see it, or turn it off, in Updates & Alerts.
