@@ -40,13 +40,14 @@ class BackupRun(models.Model):
     storage_id = fields.Many2one("backup.check.storage", readonly=True, ondelete="restrict")
     trigger = fields.Selection([("manual", "By hand"), ("schedule", "Schedule")], default="manual", readonly=True)
     state = fields.Selection(
-        [("running", "Running"), ("done", "Good"), ("failed", "Failed")], default="running", readonly=True, index=True,
+        [("running", "Running"), ("done", "Good"), ("failed", "Failed")], string="Status", default="running", readonly=True,
+        index=True,
         help="Good: the file was stored and checked, and no check failed. Look at Restore Check to see whether it "
              "was also restored on trial.")
     stage = fields.Char(compute="_compute_stage")
     started = fields.Datetime(readonly=True, default=fields.Datetime.now)
     finished = fields.Datetime(readonly=True)
-    duration = fields.Float(string="Duration (minutes)", compute="_compute_duration")
+    duration = fields.Float(string="Duration (min:sec)", compute="_compute_duration")
 
     format = fields.Selection(
         [("zip", "Database and attachments (zip)"), ("dump", "Database only (dump)")], readonly=True)

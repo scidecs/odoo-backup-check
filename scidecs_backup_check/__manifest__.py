@@ -16,7 +16,7 @@ Automatic backups that are checked, not just saved. Free, for Odoo 17, 18, 19 an
 
 For servers you run yourself (Linux or macOS). Not for Odoo Online.
 """,
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.0.1",
     "category": "Extra Tools",
     "author": "Scidecs",
     "maintainer": "Scidecs",
