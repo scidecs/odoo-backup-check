@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_backup_check_usage_settings,backup.check.usage.settings,model_backup_check_usage_settings,base.group_system,1,1,1,1
+access_backup_check_storage,backup.check.storage,model_backup_check_storage,base.group_system,1,1,1,1
+access_backup_check_plan,backup.check.plan,model_backup_check_plan,base.group_system,1,1,1,1
+access_backup_check_run,backup.check.run,model_backup_check_run,base.group_system,1,1,0,1

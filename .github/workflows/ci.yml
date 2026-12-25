@@ -1,0 +1,81 @@
+name: CI
+
+# Branch "dev" holds the source for every series and is tested on all of them.
+# Release branches hold one series each and are what the Odoo Apps Store scans.
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: ["dev", "17.0", "18.0", "19.0", "20.0", "main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Store and code checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Manifest, code, XML, store page and publication hygiene
+        run: python .github/store_checks.py scidecs_backup_check
+
+  odoo:
+    name: Odoo tests ${{ matrix.series }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        series: ${{ fromJSON((github.base_ref || github.ref_name) == 'dev' && '["17.0","18.0","19.0","20.0"]' || (github.base_ref || github.ref_name) == 'main' && '["19.0"]' || format('["{0}"]', github.base_ref || github.ref_name)) }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - name: Module in the form Odoo ${{ matrix.series }} needs
+        run: |
+          mkdir addons
+          if [ -f src/scripts/make_series.py ]; then python3 src/scripts/make_series.py "${{ matrix.series }}" addons
+          else cp -R src/scidecs_backup_check addons/; fi
+          grep -q '"version": "${{ matrix.series }}\.' addons/scidecs_backup_check/__manifest__.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch Odoo ${{ matrix.series }}
+        run: git clone -q --depth 1 --branch "${{ matrix.series }}" https://github.com/odoo/odoo.git odoo
+      - name: Install Odoo dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libldap2-dev libsasl2-dev libpq-dev
+          pip install -q wheel "setuptools<80"
+          pip install -q -r odoo/requirements.txt
+          pip install -q websocket-client  # without it Odoo skips browser tests and still reports success
+      - name: Install the module and run its tests
+        env:
+          PGPASSWORD: odoo
+        run: |
+          python odoo/odoo-bin --addons-path=odoo/addons,addons \
+            --db_host=localhost --db_user=odoo --db_password=odoo -d ci \
+            -i scidecs_backup_check --test-enable --test-tags /scidecs_backup_check \
+            --stop-after-init --log-level=test --without-demo=all > odoo.log 2>&1 || true
+          grep -E " (ERROR|CRITICAL) |^(FAIL|ERROR):|Error: |failed, .* error\(s\) of" odoo.log | cut -c1-400 | head -60 || true
+          if grep -qE " (ERROR|CRITICAL) " odoo.log; then echo "--- end of log"; tail -80 odoo.log | cut -c1-400; exit 1; fi
+          if grep -qE "scidecs_backup_check.*skipped|websocket-client module is not installed" odoo.log; then echo "ERROR: a test was skipped"; exit 1; fi
+          grep -qE "0 failed, 0 error\(s\) of [1-9][0-9]* tests" odoo.log

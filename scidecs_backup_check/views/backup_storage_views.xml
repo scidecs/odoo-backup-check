@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_backup_storage_list" model="ir.ui.view">
+        <field name="name">backup.check.storage.list</field>
+        <field name="model">backup.check.storage</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="type"/>
+                <field name="location"/>
+                <field name="last_test"/>
+                <field name="last_test_ok" widget="boolean"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_backup_storage_form" model="ir.ui.view">
+        <field name="name">backup.check.storage.form</field>
+        <field name="model">backup.check.storage</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_test" type="object" string="Test Connection" class="btn-primary"/>
+                    <button name="action_clear_secrets" type="object" string="Remove Saved Password"
+                            invisible="not has_secret and not has_private_key"
+                            confirm="Backups to this storage will fail until you enter a new password or key. Continue?"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not warning">
+                    <field name="warning" nolabel="1"/>
+                </div>
+                <div class="alert alert-danger mb-0" role="alert" invisible="last_test_ok or not last_test_result">
+                    <field name="last_test_result" nolabel="1"/>
+                </div>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="has_secret" invisible="1"/>
+                    <field name="has_private_key" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Office NAS"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="type" widget="radio"/>
+                            <field name="host" invisible="type != 'sftp'" required="type == 'sftp'"
+                                   placeholder="backup.example.com"/>
+                            <field name="port" invisible="type != 'sftp'" options="{'format': false}"/>
+                            <field name="endpoint" invisible="type != 's3'" placeholder="Empty for Amazon S3"/>
+                            <field name="region" invisible="type != 's3'"/>
+                            <field name="bucket" invisible="type != 's3'" required="type == 's3'"/>
+                            <field name="path_style" invisible="type != 's3'"/>
+                            <label for="folder" string="Folder" invisible="type == 's3'"/>
+                            <label for="folder" string="Prefix" invisible="type != 's3'"/>
+                            <field name="folder" nolabel="1" required="type != 's3'"/>
+                        </group>
+                        <group invisible="type == 'local'">
+                            <field name="username" required="type != 'local'"/>
+                            <field name="secret_input" password="True" autocomplete="new-password"
+                                   placeholder="Saved values are never shown"/>
+                            <field name="private_key_input" invisible="type != 'sftp'"
+                                   placeholder="Optional, instead of a password. Paste the whole key."/>
+                            <div colspan="2" class="text-success" invisible="not has_secret">
+                                <i class="fa fa-lock me-1" title="Saved"/>A password or secret key is saved. Type a new one to replace it.
+                            </div>
+                            <div colspan="2" class="text-success" invisible="not has_private_key">
+                                <i class="fa fa-lock me-1" title="Saved"/>A private key is saved. Paste a new one to replace it.
+                            </div>
+                            <field name="fingerprint" invisible="type != 'sftp'"
+                                   placeholder="Filled in by the first connection test"/>
+                        </group>
+                    </group>
+                    <p class="text-muted" invisible="type == 'local'">
+                        The password is stored in this database, readable by administrators only, and is therefore part of
+                        every backup. Use an account that can reach only the backup folder or bucket.
+                    </p>
+                    <group invisible="not last_test">
+                        <field name="last_test"/>
+                        <field name="last_test_ok"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_backup_storage_search" model="ir.ui.view">
+        <field name="name">backup.check.storage.search</field>
+        <field name="model">backup.check.storage</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_backup_storage" model="ir.actions.act_window">
+        <field name="name">Storage</field>
+        <field name="res_model">backup.check.storage</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a place for your backups</p>
+            <p>A folder on this server, an SFTP server or S3-compatible storage. Keep at least one copy away from this server.</p>
+        </field>
+    </record>
+</odoo>
