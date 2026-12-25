@@ -12,6 +12,9 @@ module versions and edition, the number of companies and internal users, record 
 contact name, email and phone only when someone entered them for alerts.
 Never sent: backups, storage addresses, keys, passwords or any business data.
 
+After an install or upgrade from Apps, an administrator is asked once for an alert contact. Nothing
+typed there is sent unless "Send me alerts" is pressed, and Skip is never asked again.
+
 Backups > Updates & Alerts turns it off. A failed request never affects the app; it is tried again an hour later.
 """
 from odoo import _
@@ -36,6 +39,7 @@ APP = "odoo-backup-check"
 MODULE = "scidecs_backup_check"
 ENDPOINT = "https://odootally-telemetry.vikram-dfa.workers.dev/v1/ping"
 P = MODULE + "."
+ASKED = "scidecs.contact_asked"  # shared by all Scidecs apps, so a database is asked only once
 HEARTBEAT = timedelta(hours=23)
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
@@ -288,6 +292,19 @@ class ScidecsUsage(models.AbstractModel):
         if cron:
             cron.sudo()._trigger()
 
+    # ------------------------------------------------------------------ contact prompt
+    @api.model
+    def _welcome_action(self):
+        """Opened once by Odoo after an install or upgrade from Apps (see ``ir.actions.todo``)."""
+        contact = self._contact()
+        if (not self.env.user.has_group("base.group_system") or not self._enabled()
+                or contact["email"] or contact["phone"] or config_param(self.env, ASKED)):
+            return self.env["ir.module.module"].next()
+        set_config_param(self.env, ASKED, MODULE)
+        # A page, not a pop-up: Odoo reloads first, so the new menus are there however it is left.
+        path = "/odoo/action-%s" if release.version_info[0] >= 18 else "/web#action=%s"
+        return {"type": "ir.actions.act_url", "target": "self", "url": path % (MODULE + ".action_scidecs_welcome")}
+
     # ------------------------------------------------------------------ display
     @api.model
     def _update_status(self):
@@ -419,6 +436,10 @@ class ScidecsUsageSettings(models.TransientModel):
             rec.notice = usage._notice_html()
             rec.installed_version = usage._module_version()
 
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = _("Updates & Alerts")
+
     @api.model
     def default_get(self, fields_list):
         values = super().default_get(fields_list)
@@ -431,6 +452,17 @@ class ScidecsUsageSettings(models.TransientModel):
             "contact_phone": contact["phone"],
         })
         return {k: v for k, v in values.items() if k in fields_list}
+
+    def action_welcome_save(self):
+        self.ensure_one()
+        if not (self.contact_email or "").strip() and not (self.contact_phone or "").strip():
+            raise UserError(_("Enter an email or a phone number, or choose Skip."))
+        self.action_save()
+        return self.action_welcome_skip()
+
+    def action_welcome_skip(self):
+        """Go where Odoo goes after an install; this also loads the new menus."""
+        return self.env["ir.module.module"].next()
 
     def action_save(self):
         self.ensure_one()

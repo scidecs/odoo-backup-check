@@ -66,10 +66,15 @@ class BackupPlan(models.Model):
              "database server has room for a second copy of this database.")
 
     keep_last = fields.Integer(string="Most Recent", default=7)
-    keep_weekly = fields.Integer(string="One per Week, for Weeks", default=4)
-    keep_monthly = fields.Integer(string="One per Month, for Months", default=6)
+    keep_weekly = fields.Integer(
+        string="Weekly", default=4, help="For how many weeks to keep one backup per week: the newest of that week.")
+    keep_monthly = fields.Integer(
+        string="Monthly", default=6, help="For how many months to keep one backup per month: the newest of that month.")
 
-    alert_days = fields.Integer(string="Alert After Days Without a Good Backup", default=2)
+    alert_days = fields.Integer(
+        string="Alert After (Days)", default=2,
+        help="Alert when there has been no good backup for this many days. 0 switches this alert off. "
+             "For a weekly plan, enter 8.")
     alert_email = fields.Boolean(string="Also Send an Email", default=True)
     alert_user_ids = fields.Many2many(
         "res.users", string="People to Alert", domain=[("share", "=", False)],
@@ -81,7 +86,8 @@ class BackupPlan(models.Model):
     run_count = fields.Integer(compute="_compute_last")
     last_run_id = fields.Many2one("backup.check.run", compute="_compute_last")
     last_good = fields.Datetime(string="Last Good Backup", compute="_compute_last")
-    last_restore = fields.Datetime(string="Last Passed Restore Check", compute="_compute_last")
+    last_restore = fields.Datetime(string="Last Good Restore", compute="_compute_last",
+                                   help="Date of the newest backup that passed the restore check.")
     health = fields.Selection(
         [("new", "No backup yet"), ("running", "Running"), ("good", "Good"), ("late", "Too old"),
          ("failed", "Last backup failed")], compute="_compute_last")
