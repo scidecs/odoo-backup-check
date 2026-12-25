@@ -44,7 +44,7 @@ class BackupStorage(models.Model):
 
     # Stored values never go to the browser: screens only see the *_input fields, which are always empty.
     secret = fields.Char(groups="base.group_system", copy=False)
-    private_key = fields.Text(groups="base.group_system", copy=False)
+    private_key = fields.Text(string="Stored Private Key", groups="base.group_system", copy=False)
     secret_input = fields.Char(string="Password / Secret Key", compute="_compute_inputs", inverse="_inverse_secret")
     private_key_input = fields.Text(string="Private Key", compute="_compute_inputs", inverse="_inverse_private_key")
     has_secret = fields.Boolean(string="Password Saved", compute="_compute_has")
