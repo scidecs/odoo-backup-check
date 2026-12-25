@@ -6,7 +6,7 @@ from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
-from ..models.scidecs_usage import APP, MODULE, classify_url, version_tuple
+from ..models.scidecs_usage import APP, ASKED, MODULE, classify_url, set_config_param, version_tuple
 
 
 @tagged("post_install", "-at_install")
@@ -97,3 +97,36 @@ class TestScidecsUsage(TransactionCase):
         self.assertEqual(self.usage._due_event(), "install")
         self.assertTrue(self.env.ref(MODULE + ".cron_scidecs_usage"))
         self.assertTrue(self.env.ref(MODULE + ".menu_scidecs_usage_settings"))
+
+    def test_contact_prompt_asked_once(self):
+        todo = self.env.ref(MODULE + ".todo_scidecs_welcome")
+        self.assertEqual(todo.sequence, 100, "Other apps' set-up screens go first")
+        self.assertEqual(todo.action_id.type, "ir.actions.server")
+        usage = self.usage.with_user(self.env.ref("base.user_admin"))
+        set_config_param(self.env, ASKED, "")
+        for key in ("contact_name", "contact_email", "contact_phone"):
+            self.usage._set(key, "")
+        action = self.env["ir.actions.server"].browse(todo.action_id.id).with_user(self.env.ref("base.user_admin")).run()
+        self.assertIn(MODULE + ".action_scidecs_welcome", action["url"])
+        self.assertEqual(self.env.ref(MODULE + ".action_scidecs_welcome").res_model, "backup.check.usage.settings")
+        self.assertNotIn("welcome", usage._welcome_action().get("url", ""), "Asked only once")
+
+    def test_contact_prompt_not_shown(self):
+        usage = self.usage.with_user(self.env.ref("base.user_admin"))
+        set_config_param(self.env, ASKED, "")
+        self.usage._set("contact_phone", "+91 98765 43210")
+        self.assertNotIn("welcome", usage._welcome_action().get("url", ""), "Contact known")
+        self.usage._set("contact_phone", "")
+        self.usage._set("usage_reporting", "off")
+        self.assertNotIn("welcome", usage._welcome_action().get("url", ""), "Reporting off")
+
+    def test_contact_prompt_buttons(self):
+        Settings = self.env["backup.check.usage.settings"].with_user(self.env.ref("base.user_admin"))
+        for key in ("contact_name", "contact_email", "contact_phone"):
+            self.usage._set(key, "")
+        with self.assertRaises(UserError):
+            Settings.create({"contact_name": "Asha"}).action_welcome_save()
+        Settings.create({"contact_email": "asha@example.in"}).action_welcome_skip()
+        self.assertFalse(self.usage._contact()["email"], "Skip saves nothing")
+        self.assertTrue(Settings.create({"contact_email": "asha@example.in"}).action_welcome_save()["type"])
+        self.assertEqual(self.usage._contact()["email"], "asha@example.in")
