@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_backup_plan_kanban" model="ir.ui.view">
+        <field name="name">backup.check.plan.kanban</field>
+        <field name="model">backup.check.plan</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile" sample="0">
+                <field name="enabled"/>
+                <field name="last_good"/>
+                <field name="last_restore"/>
+                <templates>
+                    <t t-name="kanban-box"><div class="oe_kanban_global_click">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <field name="name" class="fw-bold fs-4"/>
+                            <field name="health" widget="badge" decoration-success="health == 'good'"
+                                   decoration-danger="health in ('failed', 'late')" decoration-info="health == 'running'"
+                                   decoration-warning="health == 'new'"/>
+                        </div>
+                        <div class="text-muted mb-2"><field name="storage_id"/></div>
+                        <div>Last good backup:
+                            <field t-if="record.last_good.raw_value" name="last_good"/>
+                            <span t-else="" class="text-muted">none yet</span>
+                        </div>
+                        <div>Last passed restore check:
+                            <field t-if="record.last_restore.raw_value" name="last_restore"/>
+                            <span t-else="" class="text-muted">none yet</span>
+                        </div>
+                        <div>Next backup:
+                            <field t-if="record.enabled.raw_value" name="next_run"/>
+                            <span t-else="" class="text-warning fw-bold">schedule is off</span>
+                        </div>
+                        <footer class="pt-3">
+                            <button name="action_backup_now" type="object" class="btn btn-primary btn-sm">Back Up Now</button>
+                            <button name="action_view_runs" type="object" class="btn btn-secondary btn-sm ms-2">
+                                History (<field name="run_count"/>)
+                            </button>
+                        </footer>
+                    </div></t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_backup_plan_list" model="ir.ui.view">
+        <field name="name">backup.check.plan.list</field>
+        <field name="model">backup.check.plan</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="storage_id"/>
+                <field name="enabled"/>
+                <field name="next_run"/>
+                <field name="last_good"/>
+                <field name="last_restore"/>
+                <field name="health" widget="badge" decoration-success="health == 'good'"
+                       decoration-danger="health in ('failed', 'late')" decoration-info="health == 'running'"
+                       decoration-warning="health == 'new'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_backup_plan_form" model="ir.ui.view">
+        <field name="name">backup.check.plan.form</field>
+        <field name="model">backup.check.plan</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_backup_now" type="object" string="Back Up Now" class="btn-primary"/>
+                    <button name="action_check_setup" type="object" string="Check Set-up"/>
+                    <field name="health" widget="statusbar" statusbar_visible="new,good"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="enabled">
+                    The schedule is off, so nothing is backed up by itself. Press <b>Back Up Now</b> to try it, then
+                    tick <b>Run on Schedule</b>.
+                </div>
+                <sheet>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_view_runs" type="object" class="oe_stat_button" icon="fa-archive">
+                            <field name="run_count" widget="statinfo" string="Backups"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="storage_type" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Nightly backup"/></h1>
+                    </div>
+                    <group>
+                        <group string="What and Where">
+                            <field name="format" widget="radio"/>
+                            <field name="storage_id"/>
+                            <field name="storage_warning" nolabel="1" colspan="2" class="text-warning"
+                                   invisible="not storage_warning"/>
+                        </group>
+                        <group string="When">
+                            <field name="enabled" widget="boolean_toggle" options="{'autosave': false}"/>
+                            <field name="frequency"/>
+                            <field name="every_hours" invisible="frequency != 'hours'"/>
+                            <field name="weekday" invisible="frequency != 'weekly'" required="frequency == 'weekly'"/>
+                            <field name="hour" widget="float_time" invisible="frequency == 'hours'"/>
+                            <field name="tz" invisible="frequency == 'hours'"/>
+                            <field name="next_run" invisible="not enabled"/>
+                        </group>
+                        <group string="Checks">
+                            <field name="restore_check"/>
+                            <field name="allow_unknown_space" invisible="restore_check == 'never'"/>
+                            <field name="read_back" invisible="storage_type == 'local'"/>
+                            <field name="last_good"/>
+                            <field name="last_restore"/>
+                        </group>
+                        <group string="Backups to Keep">
+                            <field name="keep_last"/>
+                            <field name="keep_weekly" invisible="not keep_last"/>
+                            <field name="keep_monthly" invisible="not keep_last"/>
+                            <div colspan="2" class="text-muted" invisible="not keep_last">
+                                Older files are deleted only after a new backup is good, and only files this app wrote itself.
+                            </div>
+                            <div colspan="2" class="text-warning" invisible="keep_last">
+                                0 keeps every backup. Watch the free space.
+                            </div>
+                        </group>
+                        <group string="Alerts">
+                            <field name="alert_days"/>
+                            <field name="alert_user_ids" widget="many2many_tags" placeholder="Every administrator"/>
+                            <field name="alert_email"/>
+                        </group>
+                        <group string="Set-up Check" invisible="not setup_report">
+                            <field name="setup_report" nolabel="1" colspan="2"/>
+                        </group>
+                    </group>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="activity_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_backup_plan_search" model="ir.ui.view">
+        <field name="name">backup.check.plan.search</field>
+        <field name="model">backup.check.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="storage_id"/>
+                <filter name="enabled" string="On Schedule" domain="[('enabled', '=', True)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_backup_plan" model="ir.actions.act_window">
+        <field name="name">Backup Plans</field>
+        <field name="res_model">backup.check.plan</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first backup plan</p>
+            <p>A plan says what is saved, where, how often, how it is checked and how many backups are kept.</p>
+        </field>
+    </record>
+</odoo>

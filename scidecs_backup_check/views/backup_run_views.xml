@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_backup_run_list" model="ir.ui.view">
+        <field name="name">backup.check.run.list</field>
+        <field name="model">backup.check.run</field>
+        <field name="arch" type="xml">
+            <tree create="false" decoration-muted="not on_storage and state != 'running'">
+                <field name="started"/>
+                <field name="plan_id"/>
+                <field name="storage_id"/>
+                <field name="size_text"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-danger="state == 'failed'" decoration-info="state == 'running'"/>
+                <field name="check_file" widget="badge" decoration-success="check_file == 'passed'"
+                       decoration-danger="check_file == 'failed'"/>
+                <field name="check_restore" widget="badge" decoration-success="check_restore == 'passed'"
+                       decoration-danger="check_restore == 'failed'"/>
+                <field name="on_storage" widget="boolean"/>
+                <field name="keep" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_backup_run_form" model="ir.ui.view">
+        <field name="name">backup.check.run.form</field>
+        <field name="model">backup.check.run</field>
+        <field name="arch" type="xml">
+            <form create="false">
+                <header>
+                    <button name="action_refresh" type="object" string="Refresh" class="btn-primary"
+                            invisible="state != 'running'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="running,done"/>
+                </header>
+                <div class="alert alert-info mb-0" role="status" invisible="state != 'running'">
+                    <field name="stage" nolabel="1" class="oe_inline"/>. The backup goes on in the background, also when
+                    you leave this page.
+                </div>
+                <div class="alert alert-danger mb-0" role="alert" invisible="not error">
+                    <field name="error" nolabel="1"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not warnings">
+                    <field name="warnings" nolabel="1"/>
+                </div>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Checks">
+                            <field name="check_file" widget="badge" decoration-success="check_file == 'passed'"
+                                   decoration-danger="check_file == 'failed'"/>
+                            <field name="check_file_note" nolabel="1" colspan="2" class="text-muted"
+                                   invisible="not check_file_note"/>
+                            <field name="check_restore" widget="badge" decoration-success="check_restore == 'passed'"
+                                   decoration-danger="check_restore == 'failed'"/>
+                            <field name="check_restore_note" nolabel="1" colspan="2" class="text-muted"
+                                   invisible="not check_restore_note"/>
+                            <field name="tables"/>
+                            <field name="records"/>
+                            <field name="files" invisible="format != 'zip'"/>
+                        </group>
+                        <group string="File">
+                            <field name="file_name"/>
+                            <field name="location"/>
+                            <field name="size_text"/>
+                            <field name="format"/>
+                            <field name="sha256" groups="base.group_no_one"/>
+                            <field name="on_storage"/>
+                            <field name="keep"/>
+                        </group>
+                        <group string="Record Counts" invisible="not details_html">
+                            <field name="details_html" nolabel="1" colspan="2"/>
+                        </group>
+                        <group string="Run">
+                            <field name="plan_id"/>
+                            <field name="storage_id"/>
+                            <field name="trigger"/>
+                            <field name="started"/>
+                            <field name="finished"/>
+                            <field name="duration"/>
+                            <field name="server" groups="base.group_no_one"/>
+                            <field name="leftover_db" invisible="not leftover_db"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_backup_run_search" model="ir.ui.view">
+        <field name="name">backup.check.run.search</field>
+        <field name="model">backup.check.run</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="file_name"/>
+                <field name="plan_id"/>
+                <filter name="kept" string="File Kept" domain="[('on_storage', '=', True)]"/>
+                <filter name="good" string="Good" domain="[('state', '=', 'done')]"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="restored" string="Restore Check Passed" domain="[('check_restore', '=', 'passed')]"/>
+                <group>
+                    <filter name="by_plan" string="Plan" context="{'group_by': 'plan_id'}"/>
+                    <filter name="by_month" string="Month" context="{'group_by': 'started:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_backup_run" model="ir.actions.act_window">
+        <field name="name">Backups</field>
+        <field name="res_model">backup.check.run</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No backups yet</p>
+            <p>Open Plans and press Back Up Now. Each backup is listed here with the result of its checks.</p>
+        </field>
+    </record>
+</odoo>
