@@ -1,0 +1,6 @@
+Copyright 2026 Scidecs
+
+Backup with Restore Check is distributed under the GNU Lesser General Public License version 3. See LICENSE and
+the `license` field in `scidecs_backup_check/__manifest__.py`.
+
+Odoo is a trademark of Odoo S.A. This app is independently developed by Scidecs.
