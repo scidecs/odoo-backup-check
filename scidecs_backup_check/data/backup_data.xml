@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cron_backup_tick" model="ir.cron">
+        <field name="name">Backup with Restore Check: start due backups and send alerts</field>
+        <field name="model_id" ref="model_backup_check_plan"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_tick()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <record id="storage_local" model="backup.check.storage">
+        <field name="name">Folder on this server</field>
+        <field name="type">local</field>
+    </record>
+
+    <!-- Off until an administrator switches it on: a backup needs disk space nobody agreed to yet. -->
+    <record id="plan_nightly" model="backup.check.plan">
+        <field name="name">Nightly backup</field>
+        <field name="storage_id" ref="storage_local"/>
+        <field name="enabled" eval="False"/>
+    </record>
+</odoo>

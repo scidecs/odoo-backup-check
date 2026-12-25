@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_scidecs_backup_check_root" name="Backups" sequence="90" groups="base.group_system"
+              web_icon="scidecs_backup_check,static/description/icon.png"/>
+    <menuitem id="menu_backup_plan" name="Plans" parent="menu_scidecs_backup_check_root"
+              action="action_backup_plan" sequence="10"/>
+    <menuitem id="menu_backup_run" name="Backups" parent="menu_scidecs_backup_check_root"
+              action="action_backup_run" sequence="20"/>
+    <menuitem id="menu_backup_storage" name="Storage" parent="menu_scidecs_backup_check_root"
+              action="action_backup_storage" sequence="30"/>
+</odoo>
