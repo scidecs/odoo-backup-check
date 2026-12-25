@@ -77,7 +77,7 @@
                             <field name="trigger"/>
                             <field name="started"/>
                             <field name="finished"/>
-                            <field name="duration"/>
+                            <field name="duration" widget="float_time"/>
                             <field name="server" groups="base.group_no_one"/>
                             <field name="leftover_db" invisible="not leftover_db"/>
                         </group>
